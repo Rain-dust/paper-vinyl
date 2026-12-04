@@ -1,82 +1,53 @@
-# 制作与导出
+# 从录音到本地 Three.js 成片
 
-在 skill 目录运行以下命令。示例中的作品路径换为工作项目里的路径。已验证工具为 Blender 5.3、Python 3.10+ 和含 libx264/AAC 的 FFmpeg；proof 只需 Blender 和 Python。程序不在 PATH 时，渲染命令支持 `--blender` 和 `--ffmpeg`。可用 `--engine cycles`。输出目录用新目录或空目录。
+下列命令中的技能目录指包含 `SKILL.md` 的目录。浏览器播放使用 Python 3.10+、Chromium 和 WebGL 2。导出还需 PATH 中的 FFmpeg、FFprobe，以及随工程列出的 Python 依赖。Three.js 模块与许可随包，预览和渲染不需联网。
 
-## 新曲目用空盘底稿
+## 创建工程
 
-先听实际剪辑，写一个项目内的 `my_world.py` 和 `look.json`。世界模块负责地点、动作、道具、封套与机关；底稿提供可工作的机械和共享的时间线。拍表以成片第零秒为起点。先把最难的一句做顺。以下三条分别是关键帧、带声排练和最终成片的正常入口。
+先用本地录音定选段，保存原曲入点与出点。已有认可的 AAC 片段直接交给创建器；要从长录音剪取一段时，先用 FFmpeg 精剪一次。示例中的起点和长度换成本曲的乐句。
 
 ```sh
-python scripts/render.py --world ./my_world.py --config ./look.json --soundtrack ./aligned.wav --mode proof --out ./proof
-blender --factory-startup -b ./proof/paper-vinyl.blend --python-exit-code 1 -P scripts/rehearse_phrase.py -- --mix ./aligned.wav --start 3 --end 5.5 --out ./review/phrase.mp4
-python scripts/render.py --world ./my_world.py --config ./look.json --soundtrack ./aligned.wav --mode final --out ./film
+ffmpeg -i song.wav -ss 00:01:12.250 -t 24 -map 0:a:0 -vn -c:a aac -b:a 256k music.m4a
+python scripts/new_project.py --audio music.m4a --score score.json --out ./song-world
 ```
 
-试排时间换成自己的乐句。修改模块后重新构建工程。最终输出为 `paper-vinyl.mp4` 和 `paper-vinyl.blend`。提供的单曲混音会打包进新世界的工程；若主动制作无声视觉稿，可省去混音。选用足够长的音乐片段，编码器会用静音补齐过短的混音。核对最后一个有效声音和约定结尾。
+拍表以**片段第零秒**为原点，例为 `{"duration":24,"events":[{"t":0.64,"force":0.8},{"t":1.31,"force":1}]}`。可先省略 `--score`，创建器读出音频长度，留下空事件表供排练。可在拍表根级写入可选的正数 openingSeconds，单位为秒，表示从落针开始至首圈展开减速完成的预算；以这一首的首句来定。模板预留一圈和 1.26 弧度的展开行程，更长的机构可在 player.js 与 world.js 一起调。每行给出已复核的起音和 0–1 之间的力度，实际休止保留空隙。`pulse_score.py` 的候选需要听辨后从 `onset_seconds` 转入此表。不确定如何运行时，可在技能目录用 `python scripts/new_project.py --demo --out ./pulse-study` 跑通随包六秒原创节拍练习。默认的悬铃只用来检查机件与节奏，新歌重画场所和承拍主体。
 
-### 单曲持续展开与换壳
+## 编辑与预览
 
-```json
-{
-  "timeline": {"duration": 16, "land": 0.4, "bpm": 96, "fps": 60, "ending": "hold"},
-  "resolution": [1920, 1080],
-  "camera_locked": true,
-  "camera": [1.6, -13.5, 6.3],
-  "camera_target": [-1.0, 0.0, 1.25],
-  "camera_width": 9.7,
-  "proof_times": [0, 0.42, 3.6, 8.25, 12, 15.96]
-}
-```
+在生成的工程目录运行 `python serve.py`，或在 Windows 双击 `start.cmd`。底部原生音频条支持拖动定位。
 
-新世界默认固定全景、横版 1920×1080；用实际最高与最宽的姿态调 `camera_target` 和正交宽度。24、48、60 fps 按动作和预算选择。`timeline.bpm` 决定转速尺度，音乐的实际触发点另外采样。需要旧式轻推镜时可明确设置 `camera_locked: false` 并自行确认构图。制作不同画幅时用 `resolution`。
-
-| 接口 | 如何使用 |
+| 文件或接口 | 修改位置 |
 | --- | --- |
-| `build(stage)` | 在模块里建立对象并返回 `update(frame, seconds, beat, spin)`。beat 从落针开始累计，spin 是弧度。持续运动使用连续位置与时间，冲击按录音的帧表触发。 |
-| `stage.place`、`stage.rotor`、`stage.add_floor` | 地纸和承重件共用盘面局部空间。以 `support_ready(x,y)` 得到扇区铺稳的拍位，再让物件展开。`hold` 用 `stage.unfold(beat,start,rise)` 一次展开；要收折用 `ending: lift`、`lift` 秒和倒序的退场动作。 |
-| `build_case(stage)`、`build_arm(stage)` | 可分别实现。覆写哪组就隐藏哪组旧几何。底座托住盘圈与转轴；可动臂、配重接 `stage.arm`，局部 +X 朝唱头。`arm_length` 给平面长度，`pivot.location` 给轴座位置，`needle_xy` 为世界落针点。保有原针尖、悬臂、铰链和真实间隙。 |
-| `stage.cover`、`stage.ground`、`stage.camera` | 封面朝局部 −Y。可换封套印面与承托材料，将远景板挂在相机下或建远处的实体景，留意天空和飞行路径的明暗。 |
-| `stage.surface(name, kind, hex_color)` | kind 为 `paper`、`lacquer`、`brushed_metal` 或 `water`。同一盏光下比较不同表面的高光。六位十六进制色值不带井号。`stage.materials` 接口也可用。 |
-| 灯位与亮度 | `key_position`、`key_size`、`key_light`、`key_power` 控制主光，`rim_light/rim_power`、`fill_light/fill_power` 控制边光与补光（分别是两个键）。`ambient` 与 `ambient_strength` 控制环境色和强度。按底座、盘片和主角的全景反射调灯。 |
+| `world.js` | `buildWorld({THREE,scene,camera,fixed,rotor,renderer,score,deckY,revealAt})` 可异步装载本地资源，返回 `(seconds,{angle,angleAt,rest})=>{}`。将盘上实体挂到 rotor，将底座、针轴、背板等挂到 fixed。盘顶是 Y=0.474，圆盘半径 2.58，初始机位朝向盘心。用 revealAt(x,z,seconds,弧度宽度,延后弧度=0) 获取该支点从首次过针起的展开进度。x、z 用盘面局部坐标，宽度取正值。从支点起动，基础展开后再启动附件。 |
+| `player.js`、`pickup.js` | 机位、转速、落针、机壳、灯光。按最高状态调画幅。针尖为 `arm.userData.contact`，播放时比较其世界高度与盘面，检查唱头内缘在各高度的扫掠间隙。 |
+| `score.json`、`music.m4a` | 片段秒数、起音和实际音频。修片时保留已确认版本。 |
+| `window.drawFrame(t*30, png, rest)` | 播放根据音频时钟，导出根据帧号，二者调用同一个场景函数。30 是接口时基，60 fps 时相邻帧输入相差 0.5。风、火星、粒子和分区展开都应支持任意顺序跳时。 |
+| `window.drawAngleStudy(t*30, yawDegrees, rest)` | 固定时间和展开进度，在实际盘角上增加指定角度。相机、世界光保持原位，盘上光源随盘，返回该角度的 PNG。恢复正常渲染只需再次调用 drawFrame。 |
+| 辅助特效 | 需要水与火时可复制技能 `assets/effects/` 中对应模块及共享的 `optics.js`。[接线方式与镜像对照](three-short.md) |
 
-可查 [Blender 底稿与所有 stage 方法](../assets/stylus_stage.py)、[时间线](../assets/world_timeline.py)、[材料诊断](set-and-hardware.md)。沿用旧项目时可显式配置原画幅、宽度和运镜。若世界模块引用旧版底稿代码，把配套模块一并复制。
+## 排练与成片
 
-### 雕刻独立唱头
-
-自订拾音头时实现 `build_head(stage)`。它接管唱头壳、固定螺钉、唱头和针托的外形；底稿继续驱动可动支架、真实悬臂与针尖。把新壳接到 `stage.arm`，以其局部 `x=stage.arm_length` 定位，在当前底稿中与局部 `z≈−0.294` 的悬臂根部接合。旧世界只覆写唱臂时会继续沿用原唱头。可直接对照[雪岸样片](lakeshore.md)。
-
-## 双轨模板《街角开舞》
+在**生成的工程目录**运行。首轮先按整机机位排难句，用实际盘角核对哪个物件起作用，缩小画面还能看清。要对照同一事件，把该物件的动作按 `rest` 固定到休止姿态，保留盘转、相机与其余物件。
 
 ```sh
-python scripts/render.py --preset sidewalk --mode proof --out ./street-proof
-python scripts/render.py --preset sidewalk --mode final --out ./street-film
-blender -b ./street-proof/paper-vinyl.blend --python-exit-code 1 -P scripts/check_sequence.py
+python -m pip install -r requirements.txt
+python sample_frames.py --at 0 0.5 1.8 3.6 5.5 --out frames
+python sample_frames.py --at 4.2 --yaw-deg -25 0 25 --out angles
+python export_movie.py --start 1 --length 3 --width 960 --fps 60 --out phrase.mp4
+python export_movie.py --width 1920 --fps 60 --out film.mp4
 ```
 
-24 秒、24 fps，final 为 1800×1200。默认在本地合成原创音乐与拟音。替换两轨可用 `--tracks ./a.wav ./b.wav --track-starts 2 4.5`，每轨需 9.856 秒可用素材。可复制 [scene.json](../assets/scene.json)、[sidewalk_groove.py](../assets/sidewalk_groove.py) 和同级的字体目录，用 `--scene`、`--config` 指向自己的副本。地纸、角色足点与收折顺序由 `plan_support`、`resolve_exits` 等函数共同处理；更改动线后再跑检查。
+锁时改角的示例使用满景时刻，实际工程应改为本曲的满景秒数和最易露馅的两个方位。比对同一物体上的影边、高光与遮挡。[实帧观察方法](turning-light-and-motion.md)
 
-## 单轨模板《控制室》
+默认先探测 WebCodecs 的 H.264 支持。浏览器编码器不可用时可显式选 `--encoder ffmpeg`，由相同 Three.js 场景逐帧输出 PNG，再交给 FFmpeg 编码。非标准 Chromium 路径可传 `--chrome`。复查改动时用新输出路径。打包工程时保留 index、JS、音频、拍表、纹理、vendor、服务与导出入口，导出影片和浏览器缓存可单独保存。
+
+## 成片音轨对齐
+
+用 `ffprobe -v error -show_streams -show_format -of json film.mp4` 核对音视频起止、时长、帧率与帧数；再用 `ffmpeg -v error -xerror -i film.mp4 -map 0:v -map 0:a -f null -` 整片解码。完整导出直接复用项目中对齐的 AAC。半拍漂移从素材入点、帧率和 AAC 起始编辑列表查起。若做过音频转换，可从技能目录运行：
 
 ```sh
-python scripts/render.py --preset control-room --mode proof --out ./room-proof
-python scripts/render.py --preset control-room --mode final --out ./room-film
-blender -b ./room-proof/paper-vinyl.blend --python-exit-code 1 -P scripts/check_control_room.py
+python scripts/check_audio_sync.py --source song-world/music.m4a --film song-world/film.mp4 --anchors 1 3 5 --limit-ms 20
 ```
 
-24.5 秒、24 fps，final 为 1608×1072。自带合成配乐。用 [control_room.json](../assets/control_room.json) 改封套、字体、材料或 `onsets.kick/reply` 的 32 个成片秒数。若改 Python 场景，同目录保留 [control_room_cues.py](../assets/control_room_cues.py) 与字体文件。原机关的节拍约 89 BPM，换歌要重排旅行、回弹和实际起音。新地点优先走新世界入口。
-
-### 成片音轨对齐
-
-全片要求固定全景时，可先在工程中逐帧检查机位与视锥。用 `--object` 重复传入需要留边的具体网格名（如封套、底座），对旋转件可选机身上的小型见证部件。包围盒是保守估算；自然遮挡、泛光和编码后的构图仍须目视。[全景检查脚本](../scripts/check_wide_shot.py)
-
-```sh
-blender -b ./film/paper-vinyl.blend --python-exit-code 1 -P scripts/check_wide_shot.py
-```
-
-```sh
-python scripts/check_audio_sync.py --source ./track.m4a --film ./film/paper-vinyl.mp4 --media-in 18 --film-in 1.2 --anchors 19 24.5 31 --limit-ms 20
-```
-
-检查原曲媒体时间、截取点和成片入点。从**导出的画面**独立认出约定的接触帧，按锚点顺序追加 `--visual-frames`、`--fps`、`--visual-limit-ms`。时间均用同一基准。恒定偏移先查起点，逐渐走偏先查帧率、变速和重采样。传播故意延后时，测量响应的先后与方向。低相关性应换一个辨识度高的锚点。
-
-正常速度看完整文件，再抽查首拍、背面、最高点、休止、重入和末帧。用 FFprobe 核对流与时长，FFmpeg 整片解码。若交付工程，将它复制到另一目录回读，用打包的纹理、声音和可用字体渲一张相同画幅。[带声试排](beat-rehearsal.md) · [《夜樱双鹤》可离线检查的工程](yozakura.md)
+把锚点换成实际片长中的可辨事件。实际碰撞时刻另从导出像素找，局部倒影或余波可按设计延迟。换路径解压交付工程，用音频条跳时，再重渲一个相同时刻的实帧。[像素对照与首片登记](first-delivery.md)

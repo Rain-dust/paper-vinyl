@@ -1,38 +1,46 @@
-# 唱片微缩世界 · Paper Vinyl 3.1
+# 唱片微缩世界 · Paper Vinyl
 
-把一段音乐做成唱片上的写实立体景观。固定整机镜头里，一个可辨认的实物在每个选定的重音反复响应。唱片上的树、建筑、人物和水面按真实受力与光照来制作，纸艺仍可显式选择。
+一个用纯 Three.js 制作旋转唱片微缩动画的 Agent Skill。唱针落入沟槽后，盘面上的地形、建筑和道具随第一圈转动依次展开。整机镜头记录唱片转过侧背时的遮挡、倒影和光影变化，重拍由撞岸、触水或机关接触来承接。
 
-![写实雪岸与朱伞的转盘全景](skills/paper-vinyl/references/silk-snow-wide.webp)
+当前版本为 **4.2.0**。本版增加了水面制作与验收指南，覆盖浪脊抵达岸脚的时刻、飞沫脱离岩岸后的运动，以及唱片转动时的实体倒影与直接高光。[水景指南](skills/paper-vinyl/references/water-and-shore.md)
 
-**解压使用。** 将发行 ZIP 中完整的 `paper-vinyl` 文件夹放入目标项目的 `.agents/skills/`，或放入个人的 `~/.codex/skills/`。保留素材、脚本、字体及许可证的相对目录。在仓库中，等价的安装源为 [skills/paper-vinyl](skills/paper-vinyl/)。在新会话中调用：
+## 安装与调用
 
-> 用 $paper-vinyl 给这段音乐做一支唱片微缩景观，让一个物理动作反复踩拍，直接交付 MP4 和可编辑工程。
-
-如果使用仓库安装器，从已包含目标版本的仓库安装后，检查 `SKILL.md` 的 `metadata.version`。要使用手上的确切版本，可直接解压发行包。
-
-## 首份完整带声片
-
-先在最终机位排练主要动作，封存第一条完整带声片。3.1 可以从导出的 MP4 核对实际动作相对休止姿态及完整设计行程的剪影变化，并比较首片与母版的制作输入。[制作步骤与检查命令](skills/paper-vinyl/references/first-delivery.md)
-
-## 先看哪里
-
-- [雪岸与断桥的整机实帧](skills/paper-vinyl/references/lakeshore.md)对照空盘与展开时的轮廓。新作可以从底座一直雕到独立的拾音头，并继续使用可落针的悬臂。
-
-- [日光榨橙机](skills/paper-vinyl/references/day-press.md)附六秒原创试音、动作源码和完整命令，可复现白昼场景里的压合与休止。
-
-- 打开[夜樱双鹤拆解与无声样板](skills/paper-vinyl/references/yozakura.md)。看空盘外缘的反光、纸树与晚天的明暗差，再比较第 261、304、347 帧的离檐与落水。可拆灯位、着色节点和关键帧。
-- 换歌时，从[听感和场所的对应](skills/paper-vinyl/references/music-led-worlds.md)开始。[材质与整机设计](skills/paper-vinyl/references/set-and-hardware.md)将“有质感”落到光照、厚度、边缘与运动；[节拍工具](skills/paper-vinyl/references/beat-driven-scenes.md)帮助检查稳定脉冲和候选休止。
-- 自带《街角开舞》与《控制室》两个可直接渲染的原创配乐示例。[命令、输出规格和新世界接口](skills/paper-vinyl/references/production.md)
-
-从技能目录运行现成的样片：
+在目标项目执行下列命令，将技能安装到 Codex。
 
 ```sh
-python scripts/render.py --preset sidewalk --mode proof --out ./proof
-python scripts/render.py --preset control-room --mode final --out ./film
+npx --yes skills add Rain-dust/paper-vinyl --skill paper-vinyl --agent codex --copy --yes
 ```
 
-运行环境为 Python 3.10+、Blender 5.3、FFmpeg。工程和已打包的材质样板可以直接在 Blender 查看。新曲目使用本地可用的音轨；无声样板包含画面资产与拍点，不附商业录音。
+也可克隆仓库或下载主分支 ZIP，把完整的 `skills/paper-vinyl/` 复制到目标项目的 `.agents/skills/paper-vinyl/`。打开新会话后调用 `$paper-vinyl`。[主分支 ZIP](https://github.com/Rain-dust/paper-vinyl/archive/refs/heads/main.zip) · [技能入口](skills/paper-vinyl/SKILL.md)
 
-**English.** Install the entire skill directory, then invoke `$paper-vinyl` with a recording. The agent authors a song-specific world, rehearses the most difficult phrase in the final wide shot and exports the film. Both legacy presets retain their original scores and render commands.
+> 用 `$paper-vinyl` 根据这段音乐做一支 Three.js 唱片微缩短片。让盘面从空盘落针后逐段展开，先给我看一张整机参考图。选一个看得清的实物接触承接重拍。
 
-代码与文档使用 [MIT 许可证](LICENSE)。字体使用 SIL Open Font License，见 [Barlow](skills/paper-vinyl/assets/fonts/Barlow-OFL.txt) 和 [DM Serif Text](skills/paper-vinyl/assets/fonts/DMSerifText-OFL.txt)。
+## 本地试跑
+
+需要 Python 3.10+、支持 WebGL 2 的 Chromium，以及在 PATH 中可用的 FFmpeg 和 FFprobe。从仓库根目录用随包的原创六秒节拍练习生成工程。
+
+```sh
+python skills/paper-vinyl/scripts/new_project.py --demo --out ../paper-vinyl-study
+cd ../paper-vinyl-study
+python -m pip install -r requirements.txt
+python serve.py
+```
+
+浏览器预览支持音频播放和跳播。另开终端，在生成的工程目录抽帧、锁定时刻比较盘角，或导出带声成片。示例的时间参数对应六秒练习。
+
+```sh
+python sample_frames.py --at 4.2 --yaw-deg -25 0 25 --out angles
+python export_movie.py --width 1920 --fps 60 --out film.mp4
+```
+
+用自己的录音时，先确认选段，再通过工程生成器的 `--audio` 和 `--score` 传入录音与起音表。浏览器使用仓库附带的 Three.js 模块。[从录音到成片](skills/paper-vinyl/references/production.md) · [首轮试片与成片核验](skills/paper-vinyl/references/first-delivery.md)
+
+## 制作参考
+
+- [先听一段，再决定场所与动作](skills/paper-vinyl/references/music-led-worlds.md)
+- [唱片转过侧面后的光影与动效](skills/paper-vinyl/references/turning-light-and-motion.md)
+- [从实际起音排出预备、接触和余韵](skills/paper-vinyl/references/beat-rehearsal.md)
+- [早期纸剧场版本与演示](https://github.com/Rain-dust/paper-vinyl/tree/a38330a662d8448e935efc8f61f64bd7e27fec90)
+
+Paper Vinyl 采用 MIT 许可。随附的 Three.js 和 img2threejs 子集保留各自的来源和许可。[Paper Vinyl](LICENSE) · [Three.js](skills/paper-vinyl/assets/three-runtime/vendor/THREE-LICENSE.txt) · [img2threejs](skills/paper-vinyl/scripts/vendor/img2threejs/ORIGIN.txt)

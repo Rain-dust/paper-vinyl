@@ -4,6 +4,7 @@ __pycache__/
 *.blend1
 *.mp4
 *.wav
+!/skills/paper-vinyl/assets/phrase-study/original.wav
 /film/
 /proof/
 /preview/

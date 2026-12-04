@@ -46,16 +46,4 @@
 | 所有灯和道具同时跳，或一拍过后场景就停住 | 先挑一个动作起点，把其余部件放到可跟踪的传播路线上，让其中一项运动跨拍延续。 |
 | 工程曲线有先后，输出画面仍糊成一次闪烁 | 在导出的连续帧跟踪实际受光区域，比较近、中、远处的亮度峰值，再检查泛光、帧率和上一拍的余光。如果整段都提前或滞后，先核实配乐的入场时间。[音轨对齐检查](production.md#成片音轨对齐) |
 
-用已烘焙的 Blender 工程和从成片零秒开始的对齐混音，在技能目录运行下例。把时间换成自己的乐句，外部模拟缓存须能从工程读取。
-
-```sh
-blender --factory-startup -b ./proof/paper-vinyl.blend --python-exit-code 1 -P scripts/rehearse_phrase.py -- --mix ./aligned-mix.wav --start 9.8 --end 12.6 --out ./review/phrase.mp4
-```
-
-[试片脚本](../scripts/rehearse_phrase.py)沿用工程帧率，以场景首帧为成片零秒，将指定范围向外取整到完整视频帧，并按相同边界截取混音。默认最高使用原尺寸的 50%，可传 `--percent` 和 `--ffmpeg`。在同一时间窗复看修改前后两段，等重拍可辨、后续运动连贯，再渲染全片。试片留在制作目录，交付用户要求的成片。
-
-要复测一次清楚的接触，先从画面读出触鼓帧，再取拍表中的低鼓时间。以 60 fps 截取本例的 10.58–11.63 秒，脚本报告的实际起点是 10.566667 秒，成片第 665 帧对应试片第 31 帧。下面用从成片零秒开始的混音作参考，17 毫秒约为此帧率的一帧。只给设计为同时发生的声音和动作指定这个容差，后续传光单独按近、中、远的峰值顺序检查。
-
-```sh
-python scripts/check_audio_sync.py --source ./aligned-mix.wav --film ./review/ajr-contact.mp4 --media-in 10.566667 --anchors 11.070 --visual-frames 31 --fps 60 --visual-limit-ms 17
-```
+在可编辑 Three.js 工程目录中，运行 `python export_movie.py --start 9.8 --length 2.8 --width 960 --fps 60 --out phrase.mp4`。把时间换成自己的乐句，保留实际盘角与起音。将原曲的时间戳减去试片起点，换算成试片零基帧号；用实际导出的接触帧和声音锚点作对照。[成片音轨对齐](production.md#成片音轨对齐)

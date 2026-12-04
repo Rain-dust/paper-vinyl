@@ -1,4 +1,4 @@
 interface:
-  display_name: "Paper Vinyl · 唱片微缩世界"
-  short_description: "Render realistic record-top worlds with a visible recurring beat"
-  default_prompt: "用 $paper-vinyl 为这段音乐制作写实的盘上微缩景观，用一个具体动作持续踩拍，以固定整机全景交付成片和可编辑工程。"
+  display_name: "Paper Vinyl · Three.js 唱片微缩世界"
+  short_description: "用 Three.js 从参考图和音乐做旋转唱片微缩动画、带声短片与可编辑工程"
+  default_prompt: "用 $paper-vinyl 以纯 Three.js 把这段音乐做成会旋转并逐步显景的唱片微缩短片，默认无人物，从空盘落针、首次过针依次展开承托与陈设。用实物接触承接重音，实测不同盘角的光影、远景可读性及带声成片。"

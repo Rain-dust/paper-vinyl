@@ -8,10 +8,4 @@
 
 初稿的浅色机身、台面与背景连成一片。保留压杆的节奏，把机脚放上暖色台面，在它身后接一层低反差的青瓷砖与窗台。缩小画面，先能定位脚底和盘缘，再看得见果皮和金属转轴的小亮面。这个修正只改变布景和光比，仍可用同一拍位对照前后。
 
-从技能目录运行。需要 Python、Blender 5.3 和 FFmpeg。若 Blender 未加入 PATH，可追加 `--blender` 指向其可执行文件。
-
-```sh
-python scripts/render.py --world assets/day-press/world.py --config assets/day-press/look.json --soundtrack assets/day-press/original.wav --mode final --out ./day-press-film
-```
-
-[场景与动作源码](../assets/day-press/world.py) · [整机、灯位和时长](../assets/day-press/look.json) · [原创试音](../assets/day-press/original.wav)
+这段[原创试音](../assets/phrase-study/original.wav)与[拍点](../assets/phrase-study/score.json)还可用于新引擎的悬铃练习。在技能目录运行 `python scripts/new_project.py --demo --out ./pulse-study`。[运行与导出](production.md)

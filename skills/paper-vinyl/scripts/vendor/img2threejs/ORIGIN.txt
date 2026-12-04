@@ -1,0 +1,3 @@
+Source: https://github.com/img2threejs/img2threejs
+Revision: 0c0c49bc168e648dbaf9c8c080474de0b3a941b6
+Subset of original Python modules, unmodified. Apache-2.0; see LICENSE.
